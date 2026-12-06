@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUNNING SIMULATOR ULTIMATE</title>
+  <link rel="stylesheet" href="css/simulator.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Sfondo ambientale animato con orb fluidi -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Barra progresso scroll superiore -->
+  <div class="scroll-progress-wrap" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+  </div>
+
+  <!-- Toast notifiche animate -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar anim-entrance" style="--delay: 0ms;">
+      <div class="brand">
+        <div class="brand-pulse-dot" aria-hidden="true"></div>
+        <span class="brand-badge">ULTIMATE</span>
+        <h1>RUNNING SIMULATOR</h1>
+      </div>
+      <nav class="nav-tabs" id="nav-tabs" aria-label="Sezioni principali">
+        <div class="nav-indicator" id="nav-indicator"></div>
+        <button class="nav-btn active" data-tab="builder">01 · Race &amp; Strategy</button>
+        <button class="nav-btn" data-tab="saved">02 · Simulazioni Salvate <span class="count-pill" id="saved-count">0</span></button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: RACE BUILDER + STRATEGY + LAP SIMULATOR -->
+    <main id="tab-builder" class="main-grid tab-panel active">
+      <!-- Pannello Controlli -->
+      <aside class="panel controls-panel anim-entrance" style="--delay: 80ms;">
+        <div class="section-heading">
+          <h2>01 — Configurazione Gara</h2>
+          <span class="mini-tag">LIVE</span>
+        </div>
+
+        <div class="form-group">
+          <label for="race-name">Nome Gara / Test</label>
+          <input type="text" id="race-name" placeholder="es. 800m Meeting Regionale" value="Test 800m" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="distance-select">Distanza (m)</label>
+            <select id="distance-select">
+              <option value="400">400 m</option>
+              <option value="800" selected>800 m</option>
+              <option value="1500">1500 m</option>
+              <option value="2000">2000 m</option>
+              <option value="2500">2500 m (Cross)</option>
+              <option value="3000">3000 m</option>
+              <option value="5000">5000 m</option>
+              <option value="custom">Personalizzata...</option>
+            </select>
+          </div>
+
+          <div class="form-group hidden" id="custom-distance-group">
+            <label for="custom-distance">Metri (multipli 100)</label>
+            <input type="number" id="custom-distance" min="100" max="50000" step="100" value="1000" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Tempo Obiettivo (mm:ss.cc)</label>
+          <div class="time-inputs">
+            <input type="number" id="target-min" min="0" max="180" value="2" aria-label="Minuti" />
+            <span>:</span>
+            <input type="number" id="target-sec" min="0" max="59" value="05" aria-label="Secondi" />
+            <span>.</span>
+            <input type="number" id="target-cs" min="0" max="99" value="00" aria-label="Centesimi" />
+          </div>
+          <small class="hint" id="target-pace-preview">Passo medio: 2:36.2 /km · 15.62 s/100m</small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="surface-select">Superficie / Contesto</label>
+            <select id="surface-select">
+              <option value="track" selected>Pista (400m)</option>
+              <option value="road">Strada / Asfalto</option>
+              <option value="cross">Cross / Sterrato</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="split-granularity">Visualizza Split ogni</label>
+            <select id="split-granularity">
+              <option value="100">100 m</option>
+              <option value="200" selected>200 m</option>
+              <option value="400">400 m</option>
+              <option value="800">800 m</option>
+              <option value="1000">1000 m</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="section-heading">
+          <h2>02 — Strategy Lab</h2>
+          <span class="mini-tag">ENGINE</span>
+        </div>
+
+        <div class="form-group">
+          <label for="strategy-select">Modello di Distribuzione</label>
+          <select id="strategy-select">
+            <option value="constant">Constant Pace (Ritmo Uniforme)</option>
+            <option value="negative" selected>Negative Split (Seconda metà più veloce)</option>
+            <option value="positive">Positive Split (Prima metà più veloce)</option>
+            <option value="aggressive">Partenza Aggressiva + Kick Finale</option>
+            <option value="progressive">Progressive (Accelerazione continua)</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="intensity-group">
+          <div class="label-row">
+            <label for="strategy-intensity">Intensità Variazione</label>
+            <span id="intensity-val" class="badge-val">4%</span>
+          </div>
+          <div class="range-wrap">
+            <div class="range-fill" id="range-fill"></div>
+            <input type="range" id="strategy-intensity" min="1" max="12" step="0.5" value="4" />
+          </div>
+          <small class="hint" id="strategy-desc">Differenza di ritmo tra le fasi di gara.</small>
+        </div>
+
+        <div class="actions-row">
+          <button id="btn-save-sim" class="btn-primary">
+            <span class="btn-shine"></span>
+            <span class="btn-label">Salva Simulazione</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Pannello Risultati -->
+      <section class="results-area">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card anim-entrance tilt-card" style="--delay: 120ms;">
+            <span class="kpi-label">Tempo Finale</span>
+            <strong class="kpi-value" id="kpi-total-time">2:05.00</strong>
+            <div class="kpi-bar"><span style="width: 100%"></span></div>
+          </div>
+          <div class="kpi-card anim-entrance tilt-card" style="--delay: 170ms;">
+            <span class="kpi-label">Passo Medio</span>
+            <strong class="kpi-value" id="kpi-avg-pace">2:36.2 /km</strong>
+            <div class="kpi-bar"><span style="width: 78%"></span></div>
+          </div>
+          <div class="kpi-card anim-entrance tilt-card" style="--delay: 220ms;">
+            <span class="kpi-label">Velocità Media</span>
+            <strong class="kpi-value" id="kpi-avg-speed">23.04 km/h</strong>
+            <div class="kpi-bar"><span style="width: 84%"></span></div>
+          </div>
+          <div class="kpi-card anim-entrance tilt-card" style="--delay: 270ms;">
+            <span class="kpi-label">1ª Metà / 2ª Metà</span>
+            <strong class="kpi-value" id="kpi-half-splits">1:03.75 / 1:01.25</strong>
+            <div class="kpi-bar"><span style="width: 66%"></span></div>
+          </div>
+        </div>
+
+        <!-- Grafico -->
+        <div class="panel chart-panel anim-entrance" style="--delay: 200ms;">
+          <div class="panel-header">
+            <h3>Andamento Ritmo per Segmento</h3>
+            <span class="pill" id="chart-strategy-pill">Negative Split</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="paceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Tabella Split -->
+        <div class="panel table-panel anim-entrance" style="--delay: 260ms;">
+          <div class="panel-header">
+            <h3>03 — Lap Simulator (Tabella Parziali)</h3>
+            <span class="hint" id="table-summary">4 segmenti da 200m</span>
+          </div>
+          <div class="table-wrapper">
+            <table id="splits-table">
+              <thead>
+                <tr>
+                  <th>Tratto</th>
+                  <th>Distanza</th>
+                  <th>Tempo Split</th>
+                  <th>Passaggio</th>
+                  <th>Passo (/km)</th>
+                  <th>Velocità</th>
+                  <th>Delta vs Target</th>
+                  <th>Sforzo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Popolato da JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: SIMULAZIONI SALVATE -->
+    <main id="tab-saved" class="saved-container tab-panel hidden">
+      <div class="panel anim-entrance">
+        <div class="panel-header">
+          <h2>Simulazioni Salvate in Locale</h2>
+          <button id="btn-clear-all" class="btn-danger-outline">Svuota Tutto</button>
+        </div>
+        <div id="saved-list" class="saved-grid">
+          <!-- Popolato da JS -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/simulator/simulator.js"></script>
+</body>
+</html>
